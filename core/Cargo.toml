@@ -1,0 +1,18 @@
+[package]
+name = "automation-studio-core"
+version = "0.1.0"
+edition = "2024"
+description = "Automation Studio Core"
+publish = false
+
+[dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+thiserror = "2.0.21"
+toml = "1.2.3"
+
+[target."cfg(unix)".dependencies]
+signal-hook = { version = "0.4.6", features = ["iterator"] }
+
+[target."cfg(windows)".dependencies]
+ctrlc = "3.5.3"
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Threading"] }
