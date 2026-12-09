@@ -2,6 +2,7 @@ mod config;
 mod error;
 mod instance;
 mod paths;
+mod screen;
 mod shutdown;
 
 use std::env;
@@ -21,6 +22,11 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<(), CoreError> {
+    // 화면 좌표를 읽는 Win32 호출보다 먼저 DPI 인식을 고정한다.
+    screen::ensure_capture_coordinates().map_err(|error| CoreError::ScreenCoordinates {
+        message: error.to_string(),
+    })?;
+
     let executable = env::current_exe().map_err(|source| CoreError::ExecutablePath { source })?;
     let paths = RuntimePaths::from_executable(&executable)?;
     paths.create_directories()?;

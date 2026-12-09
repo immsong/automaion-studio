@@ -50,4 +50,7 @@ pub enum CoreError {
 
     #[error("failed to wait for shutdown: {message}")]
     Shutdown { message: String },
+
+    #[error("failed to prepare Windows screen coordinates: {message}")]
+    ScreenCoordinates { message: String },
 }
