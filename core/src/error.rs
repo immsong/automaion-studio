@@ -50,4 +50,19 @@ pub enum CoreError {
 
     #[error("failed to wait for shutdown: {message}")]
     Shutdown { message: String },
+
+    #[error("failed to prepare Windows screen coordinates: {message}")]
+    ScreenCoordinates { message: String },
+
+    #[error("screen capture failed: {message}")]
+    ScreenCapture { message: String },
+
+    #[error("failed to write capture {path}: {source}")]
+    WriteCapture {
+        path: PathBuf,
+        source: std::io::Error,
+    },
+
+    #[error("usage: automation-studio-core [capture [png-path]]")]
+    Usage,
 }
