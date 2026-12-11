@@ -1,6 +1,7 @@
 mod config;
 mod error;
 mod instance;
+mod matching;
 mod paths;
 mod screen;
 mod shutdown;
