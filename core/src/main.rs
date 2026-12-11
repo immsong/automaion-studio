@@ -2,6 +2,7 @@ mod config;
 mod error;
 mod instance;
 mod matching;
+mod mouse;
 mod paths;
 mod screen;
 mod shutdown;
