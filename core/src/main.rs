@@ -1,6 +1,7 @@
 mod config;
 mod error;
 mod instance;
+mod job;
 mod keyboard;
 mod matching;
 mod mouse;

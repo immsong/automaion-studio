@@ -186,7 +186,11 @@ impl Key {
         self.info().extended
     }
 
-    fn is_modifier(self) -> bool {
+    pub(crate) fn parse(name: &str) -> Option<Self> {
+        ALL_KEYS.iter().copied().find(|key| key.name() == name)
+    }
+
+    pub(crate) fn is_modifier(self) -> bool {
         self.info().modifier
     }
 }
