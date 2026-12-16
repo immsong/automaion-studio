@@ -125,10 +125,7 @@ mod tests {
         let directory = super::lock_data_directory(&data_dir).expect("directory lock");
         let blocked = super::lock_data_directory(&data_dir).expect_err("second directory lock");
         let blocked_message = blocked.to_string();
-        assert!(
-            blocked_message.contains(data_dir_text),
-            "{blocked_message}"
-        );
+        assert!(blocked_message.contains(data_dir_text), "{blocked_message}");
         drop(directory);
 
         let first = InstanceLock::acquire(&data_dir).expect("first lock");

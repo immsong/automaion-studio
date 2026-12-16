@@ -63,6 +63,30 @@ pub enum JobStoreError {
 
     #[error("failed to delete job {id}: {source}")]
     Delete { id: JobId, source: std::io::Error },
+
+    #[error("job {id} image reference `{reference}` is invalid: {message}")]
+    InvalidImageReference {
+        id: JobId,
+        reference: String,
+        message: String,
+    },
+
+    #[error("job {id} image `{reference}` is not a loadable PNG: {message}")]
+    InvalidPng {
+        id: JobId,
+        reference: String,
+        message: String,
+    },
+
+    #[error("job {id} has an image file name that is not Unicode")]
+    InvalidImageName { id: JobId },
+
+    #[error("failed to delete image `{reference}` for job {id}: {source}")]
+    DeleteImage {
+        id: JobId,
+        reference: String,
+        source: std::io::Error,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -207,9 +231,7 @@ impl JobStore {
 
         let owners = self.directories_with_id(id)?;
         if owners.iter().any(|name| name != id.as_str()) {
-            return Err(JobStoreError::DuplicateId {
-                id: id.to_string(),
-            });
+            return Err(JobStoreError::DuplicateId { id: id.to_string() });
         }
         if let Some(job) = parsed_job(&directory)? {
             if job.id() != id {
@@ -254,18 +276,18 @@ impl JobStore {
         body(&directory)
     }
 
-    fn job_directory(&self, id: &JobId) -> PathBuf {
+    pub(in crate::job) fn job_directory(&self, id: &JobId) -> PathBuf {
         self.inner.jobs_dir.join(id.as_str())
     }
 
-    fn lock_catalog(&self) -> MutexGuard<'_, ()> {
+    pub(in crate::job) fn lock_catalog(&self) -> MutexGuard<'_, ()> {
         self.inner
             .catalog
             .lock()
             .unwrap_or_else(|error| error.into_inner())
     }
 
-    fn gate(&self, id: &JobId) -> Arc<Mutex<()>> {
+    pub(in crate::job) fn gate(&self, id: &JobId) -> Arc<Mutex<()>> {
         let mut gates = self
             .inner
             .gates
@@ -329,13 +351,11 @@ impl JobStore {
     }
 
     /// 이 ID를 가진 정의가 같은 이름의 디렉터리 하나에만 있는지 확인한다.
-    fn ensure_single_directory(&self, id: &JobId) -> Result<(), JobStoreError> {
+    pub(in crate::job) fn ensure_single_directory(&self, id: &JobId) -> Result<(), JobStoreError> {
         let directories = self.directories_with_id(id)?;
         if directories.len() > 1 || directories.iter().any(|name| name != id.as_str()) {
             if directories.len() > 1 {
-                return Err(JobStoreError::DuplicateId {
-                    id: id.to_string(),
-                });
+                return Err(JobStoreError::DuplicateId { id: id.to_string() });
             }
             return Err(JobStoreError::IdMismatch {
                 directory: directories[0].clone(),
@@ -350,7 +370,7 @@ impl JobStore {
     }
 }
 
-fn lock_gate(gate: &Mutex<()>) -> MutexGuard<'_, ()> {
+pub(in crate::job) fn lock_gate(gate: &Mutex<()>) -> MutexGuard<'_, ()> {
     gate.lock().unwrap_or_else(|error| error.into_inner())
 }
 
@@ -401,7 +421,10 @@ fn write_new_job(job: &Job, directory: &Path) -> Result<(), JobStoreError> {
     persist_job(directory, job)
 }
 
-fn read_matching_job(directory: &Path, expected_id: &JobId) -> Result<Job, JobStoreError> {
+pub(in crate::job) fn read_matching_job(
+    directory: &Path,
+    expected_id: &JobId,
+) -> Result<Job, JobStoreError> {
     let path = directory.join(JOB_FILE);
     let job = match parse_job_file(&path) {
         Ok(job) => job,
@@ -518,7 +541,7 @@ fn persist_job(directory: &Path, job: &Job) -> Result<(), JobStoreError> {
     replace_file(&temporary, &path)
 }
 
-fn replace_file(temporary: &Path, target: &Path) -> Result<(), JobStoreError> {
+pub(in crate::job) fn replace_file(temporary: &Path, target: &Path) -> Result<(), JobStoreError> {
     if fs::rename(temporary, target).is_ok() {
         return Ok(());
     }
@@ -552,8 +575,11 @@ mod tests {
         let jobs_dir = temp.path().join("jobs");
         fs::create_dir_all(jobs_dir.join("zeta").join("images")).expect("zeta");
         fs::create_dir_all(jobs_dir.join("alpha").join("images")).expect("alpha");
-        fs::write(jobs_dir.join("zeta").join("job.json"), job_json("zeta", "Zeta", true))
-            .expect("zeta json");
+        fs::write(
+            jobs_dir.join("zeta").join("job.json"),
+            job_json("zeta", "Zeta", true),
+        )
+        .expect("zeta json");
         fs::write(
             jobs_dir.join("alpha").join("job.json"),
             job_json("alpha", "Alpha", false),
@@ -622,10 +648,7 @@ mod tests {
         assert_eq!(loaded.id().as_str(), "sensor-connect");
         assert_eq!(loaded.name(), "Sensor Connect 2");
         assert!(store.job_directory_for_test(&id).is_dir());
-        assert!(!store
-            .jobs_dir()
-            .join("sensor-connect-2")
-            .exists());
+        assert!(!store.jobs_dir().join("sensor-connect-2").exists());
 
         let disabled = store.set_enabled(&id, false).expect("disable");
         assert!(!disabled.enabled());
@@ -693,7 +716,10 @@ mod tests {
         .expect("mismatch file");
 
         let mismatch = store.get(&id).expect_err("mismatch");
-        assert!(mismatch.to_string().contains("does not match"), "{mismatch}");
+        assert!(
+            mismatch.to_string().contains("does not match"),
+            "{mismatch}"
+        );
 
         let listed = store.list().expect("list mismatch");
         assert!(listed.jobs().is_empty(), "{listed:?}");
@@ -726,9 +752,13 @@ mod tests {
         let original = fs::read_to_string(store.job_directory_for_test(&id).join("job.json"))
             .expect("original");
 
-        job.push_step(find_image("images/connect.png")).expect("step");
+        job.push_step(find_image("images/connect.png"))
+            .expect("step");
         let missing = store.update(&job).expect_err("missing image");
-        assert!(missing.to_string().contains("images/connect.png"), "{missing}");
+        assert!(
+            missing.to_string().contains("images/connect.png"),
+            "{missing}"
+        );
         let unchanged = fs::read_to_string(store.job_directory_for_test(&id).join("job.json"))
             .expect("unchanged");
         assert_eq!(unchanged, original);
@@ -747,7 +777,9 @@ mod tests {
         assert_eq!(loaded.id().as_str(), "sensor-connect");
 
         fs::remove_file(&image).expect("remove image");
-        let disabled = store.set_enabled(&id, false).expect("disable without image");
+        let disabled = store
+            .set_enabled(&id, false)
+            .expect("disable without image");
         assert!(!disabled.enabled());
         assert_eq!(disabled.steps()[0].id(), step_id);
 
@@ -808,10 +840,16 @@ mod tests {
 
         let updated = handle.join().expect("thread").expect("disable");
         assert!(!updated.enabled());
-        assert_eq!(fs::read_to_string(&queued_run).expect("run"), "still-queued");
+        assert_eq!(
+            fs::read_to_string(&queued_run).expect("run"),
+            "still-queued"
+        );
 
         store.delete(&first_id).expect("delete after snapshot");
-        assert_eq!(fs::read_to_string(&queued_run).expect("run stays"), "still-queued");
+        assert_eq!(
+            fs::read_to_string(&queued_run).expect("run stays"),
+            "still-queued"
+        );
         assert!(store.get(&second_id).is_ok());
     }
 

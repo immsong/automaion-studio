@@ -9,6 +9,8 @@
 #[allow(dead_code)]
 mod id;
 #[allow(dead_code)]
+mod images;
+#[allow(dead_code)]
 mod step;
 #[allow(dead_code)]
 mod store;

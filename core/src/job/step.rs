@@ -273,6 +273,10 @@ fn validate_action(action: &StepAction) -> Result<(), JobError> {
     Ok(())
 }
 
+pub(crate) fn validate_image_reference(image: &str) -> Result<(), JobError> {
+    validate_image_path(image)
+}
+
 fn validate_image_path(image: &str) -> Result<(), JobError> {
     if image.contains('\\') {
         return Err(JobError::invalid(format!(
