@@ -63,6 +63,9 @@ pub enum CoreError {
         source: std::io::Error,
     },
 
+    #[error("failed to initialize the history database: {message}")]
+    History { message: String },
+
     #[error("usage: automation-studio-core [capture [png-path]]")]
     Usage,
 }
