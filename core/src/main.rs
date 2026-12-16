@@ -1,5 +1,6 @@
 mod config;
 mod error;
+mod history;
 mod instance;
 mod job;
 mod keyboard;
@@ -198,9 +199,14 @@ fn serve() -> Result<(), CoreError> {
     }
 
     let _instance = instance::InstanceLock::acquire(&paths.data_dir())?;
+    let history =
+        history::HistoryStore::open(&paths.history_db()).map_err(|error| CoreError::History {
+            message: error.to_string(),
+        })?;
 
     println!("Automation Studio Core {}", env!("CARGO_PKG_VERSION"));
     println!("Data directory: {}", paths.data_dir().display());
+    println!("History database: {}", history.path().display());
     println!("Configured bind: {}", loaded.config.bind_endpoint());
     println!("Press Ctrl+C to stop.");
 

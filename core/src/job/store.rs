@@ -233,13 +233,13 @@ impl JobStore {
         if owners.iter().any(|name| name != id.as_str()) {
             return Err(JobStoreError::DuplicateId { id: id.to_string() });
         }
-        if let Some(job) = parsed_job(&directory)? {
-            if job.id() != id {
-                return Err(JobStoreError::IdMismatch {
-                    directory: id.to_string(),
-                    id: job.id().to_string(),
-                });
-            }
+        if let Some(job) = parsed_job(&directory)?
+            && job.id() != id
+        {
+            return Err(JobStoreError::IdMismatch {
+                directory: id.to_string(),
+                id: job.id().to_string(),
+            });
         }
 
         let gate = self.gate(id);

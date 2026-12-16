@@ -36,6 +36,10 @@ impl RuntimePaths {
         self.data_dir().join("history")
     }
 
+    pub fn history_db(&self) -> PathBuf {
+        self.history_dir().join("history.db")
+    }
+
     pub fn logs_dir(&self) -> PathBuf {
         self.data_dir().join("logs")
     }
@@ -120,6 +124,10 @@ mod tests {
         assert_eq!(
             paths.history_dir(),
             Path::new("/Applications/Automation Studio/data/history")
+        );
+        assert_eq!(
+            paths.history_db(),
+            Path::new("/Applications/Automation Studio/data/history/history.db")
         );
         assert_eq!(
             paths.logs_dir(),
