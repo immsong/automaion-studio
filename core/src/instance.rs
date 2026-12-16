@@ -120,11 +120,25 @@ mod tests {
         let temp = TempDir::new("lock");
         let data_dir = temp.path().join("data");
         std::fs::create_dir_all(&data_dir).expect("create data dir");
+        let data_dir_text = data_dir.to_str().expect("utf-8 temp path");
+
+        let directory = super::lock_data_directory(&data_dir).expect("directory lock");
+        let blocked = super::lock_data_directory(&data_dir).expect_err("second directory lock");
+        let blocked_message = blocked.to_string();
+        assert!(
+            blocked_message.contains(data_dir_text),
+            "{blocked_message}"
+        );
+        drop(directory);
 
         let first = InstanceLock::acquire(&data_dir).expect("first lock");
         let second = InstanceLock::acquire(&data_dir).expect_err("second lock");
         let message = second.to_string();
-        assert!(message.contains(data_dir.to_str().unwrap()), "{message}");
+        // Windows는 같은 세션의 두 번째 Core를 디렉터리 잠금보다 먼저 거절한다.
+        #[cfg(windows)]
+        assert!(message.contains("Windows session"), "{message}");
+        #[cfg(not(windows))]
+        assert!(message.contains(data_dir_text), "{message}");
 
         drop(first);
 
