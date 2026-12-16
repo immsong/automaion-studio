@@ -203,6 +203,21 @@ fn serve() -> Result<(), CoreError> {
         history::HistoryStore::open(&paths.history_db()).map_err(|error| CoreError::History {
             message: error.to_string(),
         })?;
+    let restarted = history
+        .fail_unfinished_runs(
+            history::current_time_ms().map_err(|error| CoreError::History {
+                message: error.to_string(),
+            })?,
+        )
+        .map_err(|error| CoreError::History {
+            message: error.to_string(),
+        })?;
+    if !restarted.is_empty() {
+        println!(
+            "Marked {} unfinished run(s) as failed after restart.",
+            restarted.len()
+        );
+    }
 
     println!("Automation Studio Core {}", env!("CARGO_PKG_VERSION"));
     println!("Data directory: {}", paths.data_dir().display());
