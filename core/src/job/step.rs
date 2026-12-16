@@ -41,6 +41,14 @@ impl Step {
     pub fn action(&self) -> &StepAction {
         &self.action
     }
+
+    /// `find_image`가 가리키는 Job 상대 경로. 다른 Step은 이미지가 없다.
+    pub fn image_reference(&self) -> Option<&str> {
+        match &self.action {
+            StepAction::FindImage { image, .. } => Some(image.as_str()),
+            _ => None,
+        }
+    }
 }
 
 impl<'de> Deserialize<'de> for Step {

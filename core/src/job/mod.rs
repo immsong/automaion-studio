@@ -11,6 +11,8 @@ mod id;
 #[allow(dead_code)]
 mod step;
 #[allow(dead_code)]
+mod store;
+#[allow(dead_code)]
 mod trigger;
 
 use std::collections::HashSet;
@@ -22,6 +24,8 @@ use uuid::Uuid;
 pub use id::JobId;
 #[allow(unused_imports)]
 pub use step::{MouseTarget, Step, StepAction};
+#[allow(unused_imports)]
+pub use store::{JobList, JobProblem, JobStore, JobStoreError};
 #[allow(unused_imports)]
 pub use trigger::{FileEventKind, Trigger, TriggerConfig};
 
@@ -143,6 +147,14 @@ impl Job {
     /// 실행 순서. 앞쪽 Step이 먼저 실행된다.
     pub fn steps(&self) -> &[Step] {
         &self.steps
+    }
+
+    /// Step이 참조하는 `images/...png` 경로. 저장 시 이 파일이 있어야 한다.
+    pub fn image_references(&self) -> Vec<&str> {
+        self.steps
+            .iter()
+            .filter_map(Step::image_reference)
+            .collect()
     }
 
     pub fn push_trigger(&mut self, trigger: Trigger) -> Result<(), JobError> {
